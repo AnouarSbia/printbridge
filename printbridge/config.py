@@ -41,9 +41,13 @@ class PrintBridgeConfig:
     tray_name: str = "PrintBridge"
 
     @classmethod
-    def load(cls) -> "PrintBridgeConfig":
+    def load(cls, port: int | None = None) -> "PrintBridgeConfig":
         """Load configuration from config.json, falling back to config.json.example,
-        then to built-in defaults."""
+        then to built-in defaults.
+
+        Port resolution order: ``port`` CLI override > ``PRINTBRIDGE_PORT`` env >
+        config file > default (9120).
+        """
         cfg = dict(DEFAULT_CONFIG)
         config_path = Path(__file__).parent.parent / "config.json"
         example_path = Path(__file__).parent.parent / "config.json.example"
@@ -66,6 +70,10 @@ class PrintBridgeConfig:
             cfg["footer_text"] = os.environ["PRINTBRIDGE_FOOTER"]
         if os.environ.get("PRINTBRIDGE_TRAY_NAME"):
             cfg["tray_name"] = os.environ["PRINTBRIDGE_TRAY_NAME"]
+
+        # CLI override wins over env and config
+        if port is not None:
+            cfg["port"] = int(port)
 
         return cls(
             port=cfg["port"],
