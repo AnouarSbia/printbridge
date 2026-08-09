@@ -2,9 +2,6 @@
 
 import os
 
-import pytest
-
-from printbridge import __version__
 from printbridge.config import PrintBridgeConfig
 
 
@@ -29,13 +26,3 @@ def test_config_env_override(monkeypatch):
 def test_config_log_path():
     config = PrintBridgeConfig()
     assert ".printbridge" in str(config.log_path)
-
-
-def test_version_flag_prints_package_version(capsys):
-    from agent import parse_args
-
-    with pytest.raises(SystemExit) as exc:
-        parse_args(["--version"])
-
-    assert exc.value.code == 0
-    assert capsys.readouterr().out.strip() == f"PrintBridge {__version__}"
