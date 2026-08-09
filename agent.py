@@ -17,10 +17,12 @@ Works on macOS, Windows, and Linux.
 Configuration: see config.json (or environment variables).
 """
 
+import argparse
 import logging
 import sys
 import threading
 
+from printbridge import __version__
 from printbridge.config import PrintBridgeConfig
 from printbridge.logging_setup import setup_logging
 from printbridge.platform.autostart import install_autostart
@@ -28,6 +30,26 @@ from printbridge.platform.single_instance import ensure_single_instance
 from printbridge.printers.factory import get_printer_backend
 from printbridge.server.app import create_app
 from printbridge.tray.icon import run_tray
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse CLI arguments. ``--port`` overrides env/config/default."""
+    parser = argparse.ArgumentParser(
+        prog="agent.py",
+        description="PrintBridge — silent local printing agent",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="HTTP port (overrides PRINTBRIDGE_PORT, config.json, and default 9120)",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"PrintBridge {__version__}",
+    )
+    return parser.parse_args(argv)
 
 
 def keep_alive(logger: logging.Logger) -> None:
@@ -43,10 +65,12 @@ def keep_alive(logger: logging.Logger) -> None:
         sys.exit(0)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """Entry point for PrintBridge agent."""
-    # Load configuration
-    config = PrintBridgeConfig.load()
+    args = parse_args(argv)
+
+    # Load configuration (CLI --port wins over env and config file)
+    config = PrintBridgeConfig.load(port=args.port)
 
     # Set up logging
     logger = setup_logging(config.log_path)
@@ -65,7 +89,7 @@ def main() -> None:
 
     # Start Flask server in background thread
     def run_server():
-        logger.info(f"Starting PrintBridge v1.0.0 on port {config.port}")
+        logger.info(f"Starting PrintBridge v{__version__} on port {config.port}")
         logger.info(f"Platform: {sys.platform}")
         logger.info(f"Printers: {printer_backend.list_printers()}")
         app.run(
