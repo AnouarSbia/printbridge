@@ -17,17 +17,12 @@ Works on macOS, Windows, and Linux.
 Configuration: see config.json (or environment variables).
 """
 
+import argparse
 import logging
 import sys
 import threading
 
-from printbridge.config import PrintBridgeConfig
-from printbridge.logging_setup import setup_logging
-from printbridge.platform.autostart import install_autostart
-from printbridge.platform.single_instance import ensure_single_instance
-from printbridge.printers.factory import get_printer_backend
-from printbridge.server.app import create_app
-from printbridge.tray.icon import run_tray
+from printbridge import __version__
 
 
 def keep_alive(logger: logging.Logger) -> None:
@@ -45,6 +40,18 @@ def keep_alive(logger: logging.Logger) -> None:
 
 def main() -> None:
     """Entry point for PrintBridge agent."""
+    parser = argparse.ArgumentParser(description="Silent local printing agent")
+    parser.add_argument("--version", action="version", version=f"PrintBridge {__version__}")
+    parser.parse_args()
+
+    from printbridge.config import PrintBridgeConfig
+    from printbridge.logging_setup import setup_logging
+    from printbridge.platform.autostart import install_autostart
+    from printbridge.platform.single_instance import ensure_single_instance
+    from printbridge.printers.factory import get_printer_backend
+    from printbridge.server.app import create_app
+    from printbridge.tray.icon import run_tray
+
     # Load configuration
     config = PrintBridgeConfig.load()
 
